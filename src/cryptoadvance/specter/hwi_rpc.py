@@ -67,7 +67,9 @@ class HWIBridge(JSONRPC):
     All methods of this class are callable over JSON-RPC, except _underscored.
     """
 
-    def __init__(self, skip_hwi_initialisation=False):
+    def __init__(self, skip_hwi_initialisation=False, specter_diy_port=None):
+        # chosen by the user in the HWI Bridge settings, None finds it by itself
+        self.specter_diy_port = specter_diy_port
         self.exposed_rpc = {
             "enumerate": self.enumerate,
             "detect_device": self.detect_device,
@@ -114,6 +116,8 @@ class HWIBridge(JSONRPC):
                     devs = devcls.enumerate(
                         skip_unlocking=skip_unlocking, chain=client_chain
                     )
+                elif devcls.device_type == "specter":
+                    devs = devcls.enumerate(passphrase, port=self.specter_diy_port)
                 else:
                     if passphrase:
                         devs = devcls.enumerate(passphrase)

@@ -401,17 +401,19 @@ class SpecterClient(HardwareWalletClient):
         self.query("addwallet {name} {descriptor}")
 
 
-def enumerate(password=""):
+def enumerate(password="", port=None):
     """
     Returns a list of detected Specter devices
     with their fingerprints and client's paths
+
+    :param port: serial port chosen by the user, checked in addition to
+        the ones that are recognized by their USB ids
     """
     results = []
-    # find ports with micropython's VID
     ports = [
-        port.device
-        for port in serial.tools.list_ports.comports()
-        if is_micropython(port)
+        p.device
+        for p in serial.tools.list_ports.comports()
+        if is_specter_port(p) or p.device == port
     ]
     try:
         # check if there is a simulator on port 8789
@@ -446,8 +448,29 @@ def enumerate(password=""):
 ############# Helper functions and base classes ##############
 
 
+# USB-UART bridges of boards that run Specter-DIY. The ids belong to the bridge
+# and not to Specter, so other boards can have them too: enumerate() lists only
+# the ports that answer the fingerprint request.
+UART_BRIDGE_IDS = [
+    (0x1A86, 0x55D3),  # CH343, the UART connector of the Waveshare ESP32-P4
+]
+
+
 def is_micropython(port):
     return "VID:PID=F055:" in port.hwid.upper()
+
+
+def is_specter_port(port):
+    return is_micropython(port) or (port.vid, port.pid) in UART_BRIDGE_IDS
+
+
+def list_serial_ports():
+    """USB serial ports of this computer as (device, description)"""
+    return [
+        (p.device, p.description)
+        for p in serial.tools.list_ports.comports()
+        if p.vid is not None
+    ]
 
 
 class SpecterBase:

@@ -12,6 +12,7 @@ from .server_endpoints import flash
 from flask import current_app as app
 from flask_login import current_user, login_required
 from flask_cors import CORS
+from .devices.hwi.specter_diy import list_serial_ports
 from .hwi_rpc import HWIBridge
 from .helpers import deep_update, hwi_get_config, save_hwi_bridge_config
 import logging
@@ -129,15 +130,25 @@ def hwi_bridge_settings():
     if not current_user.is_admin:
         return "Forbidden", 403
     config = hwi_get_config(app.specter)
+    serial_ports = list_serial_ports()
     if request.method == "POST":
         action = request.form["action"]
         if action == "update":
             config["whitelisted_domains"] = request.form["whitelisted_domains"]
+            port = request.form.get("specter_diy_port", "")
+            # only a port of this computer, or the saved one if it is unplugged
+            if port in ["", config.get("specter_diy_port")] + [
+                device for device, _ in serial_ports
+            ]:
+                config["specter_diy_port"] = port
+                app.specter.hwi.specter_diy_port = port
             save_hwi_bridge_config(app.specter, config)
-            flash("Whitelist is updated!")
+            flash("Settings are updated!")
     return render_template(
         "hwi_bridge.jinja",
         specter=app.specter,
         whitelisted_domains=config["whitelisted_domains"],
+        serial_ports=serial_ports,
+        specter_diy_port=config.get("specter_diy_port", ""),
         rand=rand,
     )

@@ -20,6 +20,7 @@ from werkzeug.middleware.dispatcher import DispatcherMiddleware
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.wrappers import Response
 
+from cryptoadvance.specter.helpers import hwi_get_config
 from cryptoadvance.specter.hwi_rpc import HWIBridge
 
 from .htmlsafebabel import HTMLSafeBabel
@@ -195,7 +196,10 @@ def init_app(app: SpecterFlask, hwibridge=False, specter=None):
     specter.initialize()
 
     # HWI
-    specter.hwi = HWIBridge(app.config["SKIP_HWI_INITIALISATION_AT_STARTUP"])
+    specter.hwi = HWIBridge(
+        app.config["SKIP_HWI_INITIALISATION_AT_STARTUP"],
+        specter_diy_port=hwi_get_config(specter).get("specter_diy_port"),
+    )
 
     login_manager = LoginManager()
     login_manager.session_protection = app.config.get("SESSION_PROTECTION", "strong")

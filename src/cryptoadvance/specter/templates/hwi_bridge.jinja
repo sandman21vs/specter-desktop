@@ -26,6 +26,21 @@
             </div>
             <br>
             <br>
+            <label>{{ _("Specter-DIY serial port") }}</label>
+            <select name="specter_diy_port">
+                <option value="">{{ _("Automatic") }}</option>
+                {% for device, description in serial_ports %}
+                    <option value="{{ device }}" {% if device == specter_diy_port %}selected{% endif %}>{{ device }} ({{ description }})</option>
+                {% endfor %}
+                {% if specter_diy_port and specter_diy_port not in serial_ports | map(attribute=0) %}
+                    <option value="{{ specter_diy_port }}" selected>{{ specter_diy_port }} ({{ _("not connected") }})</option>
+                {% endif %}
+            </select>
+            <div class="note">
+                {{ _("Choose the port if your Specter-DIY is connected but not found.") }}
+            </div>
+            <br>
+            <br>
             <div class="row">
                 <button type="submit" class="btn" name="action" value="update">{{ _("Update") }}</button>
             </div>
